@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>sen.go.kr 로그인 테스트</title>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body style="font-family: sans-serif; padding: 40px;">
+  <h2>@sen.go.kr 로그인 허용 여부 테스트</h2>
+
+  <div id="g_id_onload"
+       data-client_id="YOUR_CLIENT_ID"
+       data-callback="handleCredentialResponse"
+       data-auto_prompt="false">
+  </div>
+  <div class="g_id_signin" data-type="standard"></div>
+
+  <pre id="result" style="margin-top: 20px; background: #f4f4f4; padding: 15px;"></pre>
+
+  <script>
+    function handleCredentialResponse(response) {
+      const payload = JSON.parse(atob(response.credential.split('.')[1]));
+      document.getElementById('result').textContent =
+        "로그인 성공!\n이메일: " + payload.email + "\n이름: " + payload.name;
+    }
+  </script>
+</body>
+</html>
