@@ -2,26 +2,897 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <title>sen.go.kr 로그인 테스트</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>우리 반 학급 경제 & 게시판</title>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --primary: #3b82f6;
+      --primary-dark: #2563eb;
+      --accent: #f59e0b;
+      --danger: #ef4444;
+      --success: #10b981;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 상단 헤더 & 네비게이션 */
+    header {
+      background: #1e293b;
+      color: #fff;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+    .brand { font-size: 1.15rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .badge {
+      font-size: 0.75rem; padding: 3px 8px; border-radius: 999px;
+      background: rgba(255,255,255,0.18); font-weight: 600;
+    }
+    .badge.teacher { background: #10b981; color: #fff; }
+    .badge.super { background: #f59e0b; color: #fff; }
+    nav {
+      display: flex; gap: 6px; background: #0f172a; padding: 4px; border-radius: 10px;
+    }
+    nav button {
+      border: none; background: transparent; color: #cbd5e1;
+      padding: 8px 14px; border-radius: 8px; font-weight: 600; cursor: pointer;
+      transition: 0.15s;
+    }
+    nav button.active { background: var(--primary); color: #fff; }
+    .user-area { display: flex; align-items: center; gap: 10px; font-size: 0.9rem; }
+
+    /* 공통 레이아웃 */
+    main {
+      flex: 1;
+      max-width: 1280px;
+      width: 100%;
+      margin: 20px auto;
+      padding: 0 16px;
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+      margin-bottom: 16px;
+    }
+    .card h2 {
+      font-size: 1.05rem; margin-bottom: 12px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .btn {
+      border: none; border-radius: 8px; padding: 8px 12px;
+      font-size: 0.85rem; font-weight: 600; cursor: pointer;
+      background: var(--primary); color: #fff; transition: 0.15s;
+    }
+    .btn:hover { background: var(--primary-dark); }
+    .btn:disabled { background: #cbd5e1; cursor: not-allowed; color: #64748b; }
+    .btn-sm { padding: 4px 8px; font-size: 0.78rem; }
+    .btn-danger { background: var(--danger); }
+    .btn-success { background: var(--success); }
+    .btn-outline {
+      background: #fff; color: var(--text); border: 1px solid var(--border);
+    }
+    .btn-outline:hover { background: #f3f4f6; }
+
+    /* 로그인 화면 */
+    #login-screen {
+      flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px;
+    }
+    .login-box {
+      background: #fff; border-radius: 18px; padding: 36px 32px;
+      text-align: center; max-width: 420px; width: 100%;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+    }
+    .login-box h1 { font-size: 1.5rem; margin-bottom: 8px; }
+    .login-box p { color: var(--muted); font-size: 0.92rem; margin-bottom: 24px; line-height: 1.5; }
+
+    /* 탭 1: 메인 게시판 3단 + 하단 급식 */
+    .board-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1.2fr 0.9fr;
+      gap: 16px;
+    }
+    @media (max-width: 900px) { .board-grid { grid-template-columns: 1fr; } }
+    .todo-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 12px; border-radius: 10px; background: #f8fafc;
+      margin-bottom: 8px; border: 1px solid var(--border);
+      font-size: 0.95rem;
+    }
+    .todo-item.highlight { color: var(--danger); font-weight: 700; background: #fef2f2; border-color: #fecaca; }
+    .notice-box {
+      width: 100%; min-height: 110px; padding: 10px; border-radius: 10px;
+      border: 1px solid var(--border); font-family: inherit; font-size: 0.95rem;
+      resize: vertical; background: #fff;
+    }
+    .notice-text {
+      white-space: pre-wrap; min-height: 80px; padding: 10px;
+      background: #f8fafc; border-radius: 10px; border: 1px solid var(--border);
+      line-height: 1.5;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td {
+      border: 1px solid var(--border); padding: 8px; text-align: center;
+    }
+    th { background: #f1f5f9; font-weight: 700; }
+    .today-col { background: #eff6ff; font-weight: 700; color: var(--primary-dark); }
+
+    /* 하단 급식 바 */
+    footer.meal-bar {
+      background: #fffbeb;
+      border-top: 2px solid #fcd34d;
+      padding: 12px 20px;
+      text-align: center;
+      font-size: 0.95rem;
+    }
+    footer.meal-bar strong { color: #b45309; margin-right: 8px; }
+
+    /* 탭 2: 경제 / 쿠폰 */
+    .wallet-hero {
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      color: #fff; border-radius: 14px; padding: 20px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      margin-bottom: 16px;
+    }
+    .wallet-hero .balance { font-size: 2rem; font-weight: 800; }
+    .coupon-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px;
+    }
+    .coupon-card {
+      border: 1px solid var(--border); border-radius: 12px; padding: 14px;
+      background: #fff; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+    }
+    .coupon-card.used {
+      opacity: 0.45; filter: grayscale(1); background: #f3f4f6;
+    }
+    .coupon-card.pending {
+      background: #fffbeb; border-color: #fcd34d;
+    }
+    .noti-banner {
+      background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46;
+      padding: 10px 14px; border-radius: 10px; margin-bottom: 8px; font-size: 0.9rem;
+    }
+
+    /* 탭 3: 알바 & 탭 4: 상점 */
+    .grid-cards {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px;
+    }
+    .item-card {
+      background: #fff; border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+    }
+    .tag {
+      display: inline-block; font-size: 0.72rem; padding: 2px 8px;
+      border-radius: 999px; font-weight: 700; background: #e0f2fe; color: #0369a1;
+    }
+    .tag.daily { background: #dcfce7; color: #166534; }
+    .tag.biweekly { background: #fef3c7; color: #92400e; }
+    .tag.weekly { background: #f3e8ff; color: #6b21a8; }
+    .tag.batch { background: #f1f5f9; color: #475569; }
+
+    /* 모달 */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+      display: none; align-items: center; justify-content: center; z-index: 999; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff; border-radius: 14px; padding: 20px; width: 100%; max-width: 460px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.18);
+    }
+    .modal h3 { margin-bottom: 12px; }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%; padding: 8px 10px; border: 1px solid var(--border);
+      border-radius: 8px; font-family: inherit; font-size: 0.92rem;
+    }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+    .teacher-only { display: none; }
+    body.is-teacher .teacher-only { display: initial; }
+    body.is-teacher .teacher-block { display: block; }
+    .teacher-block { display: none; }
+    body.is-super .super-block { display: block; }
+    .super-block { display: none; }
+  </style>
 </head>
-<body style="font-family: sans-serif; padding: 40px;">
-  <h2>@sen.go.kr 로그인 허용 여부 테스트</h2>
+<body>
 
-  <div id="g_id_onload"
-       data-client_id="432173818770-j318sm104ngtro9i303ol726agdihde6.apps.googleusercontent.com"
-       data-callback="handleCredentialResponse"
-       data-auto_prompt="false">
+  <!-- 로그인 화면 -->
+  <div id="login-screen">
+    <div class="login-box">
+      <h1>🏫 우리 반 학급 경제</h1>
+      <p>서울둔촌초등학교 학급 게시판 & 알바·상점 시스템입니다.<br>학교 Google 계정(<b>@senedu.kr</b>)으로 로그인해 주세요.</p>
+      <div id="google-signin-btn" style="display:flex; justify-content:center;"></div>
+    </div>
   </div>
-  <div class="g_id_signin" data-type="standard"></div>
 
-  <pre id="result" style="margin-top: 20px; background: #f4f4f4; padding: 15px;"></pre>
+  <!-- 메인 앱 -->
+  <div id="app" style="display:none; flex-direction:column; min-height:100vh;">
+    <header>
+      <div class="brand">
+        <span id="today-label">오늘의 할일</span>
+        <span id="role-badge" class="badge">학생</span>
+      </div>
+      <nav>
+        <button class="active" data-tab="board">게시판</button>
+        <button data-tab="economy">학급 경제</button>
+        <button data-tab="alba">알바</button>
+        <button data-tab="shop">상점</button>
+      </nav>
+      <div class="user-area">
+        <span id="user-name">-</span>
+        <button class="btn btn-sm btn-outline" onclick="logout()">로그아웃</button>
+      </div>
+    </header>
+
+    <main>
+      <!-- 1. 메인 게시판 -->
+      <section id="tab-board" class="tab-pane active">
+        <div class="board-grid">
+          <!-- 왼쪽: 오늘의 할 일 -->
+          <div class="card">
+            <h2>
+              <span>📌 오늘의 할 일</span>
+              <button class="btn btn-sm teacher-only" onclick="addTodo()">+ 추가</button>
+            </h2>
+            <div id="todo-list"></div>
+          </div>
+
+          <!-- 가운데: 공지 (오늘 / 내일) -->
+          <div class="card">
+            <h2>📢 공지사항</h2>
+            <div class="form-group">
+              <label>오늘 공지</label>
+              <div id="notice-today-view" class="notice-text"></div>
+              <textarea id="notice-today-edit" class="notice-box teacher-block" placeholder="오늘 공지를 입력하세요..."></textarea>
+            </div>
+            <div class="form-group">
+              <label>내일 공지</label>
+              <div id="notice-tomorrow-view" class="notice-text"></div>
+              <textarea id="notice-tomorrow-edit" class="notice-box teacher-block" placeholder="내일 공지를 입력하세요..."></textarea>
+            </div>
+            <button class="btn btn-sm teacher-block" onclick="saveNotices()">공지 저장</button>
+          </div>
+
+          <!-- 오른쪽: 시간표 -->
+          <div class="card">
+            <h2>📅 기본 시간표</h2>
+            <div id="timetable-wrap"></div>
+          </div>
+        </div>
+
+        <!-- 교사 미션 -->
+        <div class="card">
+          <h2>
+            <span>🎯 오늘의 미션</span>
+            <button class="btn btn-sm teacher-only" onclick="openMissionModal()">+ 미션 추가</button>
+          </h2>
+          <div id="mission-list" class="grid-cards"></div>
+        </div>
+      </section>
+
+      <!-- 2. 학급 경제 -->
+      <section id="tab-economy" class="tab-pane">
+        <div class="wallet-hero">
+          <div>
+            <div style="font-size:0.9rem; opacity:0.9;">내 보유 알</div>
+            <div class="balance" id="my-balance">0알</div>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn" style="background:#f59e0b;" onclick="openRequestModal()">+ 알 적립 요청하기</button>
+          </div>
+        </div>
+
+        <!-- 알림 배너 (차액 적립 알림 등) -->
+        <div id="noti-area"></div>
+
+        <!-- 교사 전용: 자동승인 3종 체크박스 + 상세 설정 + 교사 계정 관리 -->
+        <div class="card teacher-block">
+          <h2>⚙️ 교사 설정 (쿠폰 자동 승인 & 모듈)</h2>
+          <div style="display:flex; flex-wrap:wrap; gap:16px; align-items:center; margin-bottom:12px;">
+            <label><input type="checkbox" id="chk-seat"> 자리 1주일 선택권 자동승인</label>
+            <label><input type="checkbox" id="chk-lunch"> 점심자리 선택권 자동승인</label>
+            <label><input type="checkbox" id="chk-other"> 그 외 쿠폰 자동승인</label>
+            <button class="btn btn-sm btn-outline" onclick="openCouponDetailModal()">상세 설정</button>
+            <button class="btn btn-sm" onclick="saveTeacherSettings()">설정 저장</button>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:16px; font-size:0.9rem; color:var(--muted);">
+            <label><input type="checkbox" id="mod-invest"> 투자 모듈 사용</label>
+            <label><input type="checkbox" id="mod-saving"> 저축 모듈 사용</label>
+            <label><input type="checkbox" id="mod-tax"> 세금 모듈 사용 (6학년용)</label>
+          </div>
+        </div>
+
+        <!-- 최고 관리자 전용: 교사 계정 추가/삭제 -->
+        <div class="card super-block">
+          <h2>👑 교사 계정 관리 (sisyphus97@senedu.kr 전용)</h2>
+          <div style="display:flex; gap:8px; margin-bottom:10px;">
+            <input type="email" id="new-teacher-email" placeholder="추가할 교사 이메일 입력" style="flex:1; padding:8px; border:1px solid var(--border); border-radius:8px;">
+            <button class="btn btn-sm" onclick="addTeacherAccount()">교사 추가</button>
+          </div>
+          <div id="teacher-list"></div>
+        </div>
+
+        <!-- 교사 전용: 알 적립 요청 승인함 -->
+        <div class="card teacher-block">
+          <h2>📥 알 적립 요청 승인함</h2>
+          <div id="teacher-requests"></div>
+        </div>
+
+        <!-- 교사 전용: 쿠폰 사용 승인함 -->
+        <div class="card teacher-block">
+          <h2>🎟️ 쿠폰 사용 요청 승인함</h2>
+          <div id="teacher-coupon-requests"></div>
+        </div>
+
+        <!-- 내 쿠폰함 -->
+        <div class="card">
+          <h2>🎟️ 내 쿠폰함</h2>
+          <div id="my-coupons" class="coupon-grid"></div>
+        </div>
+
+        <!-- 적립/지출 내역 -->
+        <div class="card">
+          <h2>📋 적립 · 지출 내역</h2>
+          <table>
+            <thead><tr><th>날짜</th><th>구분</th><th>금액</th><th>사유</th><th>잔액</th></tr></thead>
+            <tbody id="tx-list"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 3. 알바 탭 -->
+      <section id="tab-alba" class="tab-pane">
+        <div class="card">
+          <h2>
+            <span>💼 우리 반 알바 현황 (<span id="alba-period">12/7 ~ 12/24</span>)</span>
+            <button class="btn btn-sm teacher-only" onclick="openAlbaModal()">+ 알바 추가</button>
+          </h2>
+          <div id="alba-list" class="grid-cards"></div>
+        </div>
+      </section>
+
+      <!-- 4. 상점 탭 -->
+      <section id="tab-shop" class="tab-pane">
+        <div class="card">
+          <h2>🍭 천국의 아이들 마트 (간식)</h2>
+          <div id="shop-snacks" class="grid-cards"></div>
+        </div>
+        <div class="card">
+          <h2>🎟️ 천국의 아이들 마트 (쿠폰)</h2>
+          <div id="shop-coupons" class="grid-cards"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 하단 서울둔촌초 오늘의 급식 -->
+    <footer class="meal-bar">
+      <strong>🍽️ 오늘의 학교급식 (서울둔촌초)</strong>
+      <span id="meal-menu">급식 정보를 불러오는 중...</span>
+    </footer>
+  </div>
+
+  <!-- 알 적립 요청 모달 -->
+  <div id="modal-request" class="modal-backdrop">
+    <div class="modal">
+      <h3>💰 알 적립 요청하기</h3>
+      <div class="form-group">
+        <label>요청할 금액 (알)</label>
+        <input type="number" id="req-amount" placeholder="예: 100" />
+      </div>
+      <div class="form-group">
+        <label>사유</label>
+        <input type="text" id="req-reason" placeholder="예: 교실 정리 도와줌" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" onclick="closeModal('modal-request')">취소</button>
+        <button class="btn" onclick="submitRequestAl()">요청 보내기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 알바 추가/수정 모달 -->
+  <div id="modal-alba" class="modal-backdrop">
+    <div class="modal">
+      <h3 id="alba-modal-title">💼 알바 추가 / 수정</h3>
+      <input type="hidden" id="alba-id" />
+      <div class="form-group"><label>알바명</label><input type="text" id="alba-name" /></div>
+      <div class="form-group">
+        <label>지급방식</label>
+        <select id="alba-type">
+          <option value="매일">매일 (월~금 매일 1회)</option>
+          <option value="주2회">주2회 (월화수 1회 / 목금 1회)</option>
+          <option value="주1회">주1회 (매주 1회)</option>
+          <option value="일괄지급">일괄지급 (종료일 교사 지급)</option>
+        </select>
+      </div>
+      <div class="form-group"><label>회당 지급 금액 (알)</label><input type="number" id="alba-pay" /></div>
+      <div class="form-group"><label>3주 최대 금액 (알)</label><input type="number" id="alba-max" /></div>
+      <div class="form-group"><label>인원</label><input type="number" id="alba-count" value="1" /></div>
+      <div class="form-group"><label>할 일</label><textarea id="alba-desc" rows="2"></textarea></div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" onclick="closeModal('modal-alba')">취소</button>
+        <button class="btn" onclick="submitSaveAlba()">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 쿠폰 상세 설정 팝업 -->
+  <div id="modal-coupon-detail" class="modal-backdrop">
+    <div class="modal">
+      <h3>⚙️ 발급 쿠폰별 자동 승인 상세 설정</h3>
+      <div id="coupon-detail-list" style="max-height:300px; overflow-y:auto;"></div>
+      <div class="modal-actions">
+        <button class="btn" onclick="closeModal('modal-coupon-detail')">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 미션 추가 모달 -->
+  <div id="modal-mission" class="modal-backdrop">
+    <div class="modal">
+      <h3>🎯 새 미션 등록</h3>
+      <div class="form-group"><label>미션 내용</label><input type="text" id="mission-title" placeholder="예: 교실 청소 깨끗하게 하기" /></div>
+      <div class="form-group"><label>보상 알</label><input type="number" id="mission-reward" placeholder="예: 100" /></div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" onclick="closeModal('modal-mission')">취소</button>
+        <button class="btn" onclick="submitAddMission()">등록</button>
+      </div>
+    </div>
+  </div>
 
   <script>
-    function handleCredentialResponse(response) {
-      const payload = JSON.parse(atob(response.credential.split('.')[1]));
-      document.getElementById('result').textContent =
-        "로그인 성공!\n이메일: " + payload.email + "\n이름: " + payload.name;
+    const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwuE0MoC7Fz5B5nTeZj_0jhW9MMUsxK0MM_sc9sdbHN5RxZQ7K-HMTr2n1YkoDlXKgfLw/exec';
+    const GOOGLE_CLIENT_ID = '432173818770-j318sm104ngtro9i303ol726agdihde6.apps.googleusercontent.com';
+
+    let currentUser = null;
+    let state = {};
+
+    // 날짜 표시
+    (function initDate() {
+      const now = new Date();
+      const days = ['일','월','화','수','목','금','토'];
+      document.getElementById('today-label').textContent =
+        `오늘의 할일 ${now.getMonth()+1}/${now.getDate()}(${days[now.getDay()]})`;
+    })();
+
+    // Google 로그인 초기화
+    window.onload = function() {
+      google.accounts.id.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: handleCredentialResponse
+      });
+      google.accounts.id.renderButton(
+        document.getElementById('google-signin-btn'),
+        { theme: 'filled_blue', size: 'large', text: 'signin_with', shape: 'pill' }
+      );
+      document.querySelectorAll('nav button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+          document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+          btn.classList.add('active');
+          document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+        });
+      });
+    };
+
+    function parseJwt(token) {
+      const base64Url = token.split('.')[1];
+      const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+      return JSON.parse(decodeURIComponent(atob(base64).split('').map(c =>
+        '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)
+      ).join('')));
+    }
+
+    async function handleCredentialResponse(response) {
+      const payload = parseJwt(response.credential);
+      currentUser = { email: payload.email, name: payload.name || payload.email.split('@')[0] };
+      document.getElementById('login-screen').style.display = 'none';
+      document.getElementById('app').style.display = 'flex';
+      document.getElementById('user-name').textContent = currentUser.name;
+      await loadAllData();
+    }
+
+    function logout() {
+      location.reload();
+    }
+
+    async function api(body) {
+      const res = await fetch(WEB_APP_URL, {
+        method: 'POST',
+        body: JSON.stringify({ ...body, email: currentUser.email, name: currentUser.name })
+      });
+      return await res.json();
+    }
+
+    async function loadAllData() {
+      const data = await api({ action: 'getInitData' });
+      if (!data.ok) { alert('데이터 로드 실패: ' + data.error); return; }
+      state = data;
+
+      document.body.classList.toggle('is-teacher', !!data.isTeacher);
+      document.body.classList.toggle('is-super', !!data.isSuperAdmin);
+      const badge = document.getElementById('role-badge');
+      if (data.isSuperAdmin) { badge.textContent = '최고관리자'; badge.className = 'badge super'; }
+      else if (data.isTeacher) { badge.textContent = '교사'; badge.className = 'badge teacher'; }
+      else { badge.textContent = '학생'; badge.className = 'badge'; }
+
+      renderBoard();
+      renderEconomy();
+      renderAlba();
+      renderShop();
+    }
+
+    // ---------- 1. 게시판 렌더링 ----------
+    function renderBoard() {
+      const s = state.settings || {};
+      const todos = JSON.parse(s['오늘의할일'] || '[]');
+      const todoWrap = document.getElementById('todo-list');
+      todoWrap.innerHTML = todos.map((t, i) => `
+        <div class="todo-item ${t.highlight ? 'highlight' : ''}">
+          <span>${t.text}</span>
+          ${state.isTeacher ? `
+            <span style="display:flex; gap:4px;">
+              <button class="btn btn-sm btn-outline" onclick="toggleTodoHighlight(${i})">강조</button>
+              <button class="btn btn-sm btn-danger" onclick="deleteTodo(${i})">삭제</button>
+            </span>` : ''}
+        </div>
+      `).join('');
+
+      document.getElementById('notice-today-view').textContent = s['공지_오늘'] || '등록된 공지가 없습니다.';
+      document.getElementById('notice-tomorrow-view').textContent = s['공지_내일'] || '등록된 공지가 없습니다.';
+      document.getElementById('notice-today-edit').value = s['공지_오늘'] || '';
+      document.getElementById('notice-tomorrow-edit').value = s['공지_내일'] || '';
+      document.getElementById('notice-today-view').style.display = state.isTeacher ? 'none' : 'block';
+      document.getElementById('notice-tomorrow-view').style.display = state.isTeacher ? 'none' : 'block';
+
+      // 시간표
+      const dayNames = ['일','월','화','수','목','금','토'];
+      const todayChar = dayNames[new Date().getDay()];
+      const tt = state.timetable || [];
+      let html = '<table><thead><tr><th>교시</th>' +
+        tt.map(r => `<th class="${r['요일']===todayChar?'today-col':''}">${r['요일']}</th>`).join('') +
+        '</tr></thead><tbody>';
+      for (let p = 1; p <= 6; p++) {
+        html += `<tr><th>${p}</th>` + tt.map(r =>
+          `<td class="${r['요일']===todayChar?'today-col':''}">${r[p+'교시'] || ''}</td>`
+        ).join('') + '</tr>';
+      }
+      html += '</tbody></table>';
+      document.getElementById('timetable-wrap').innerHTML = html;
+
+      // 급식
+      document.getElementById('meal-menu').textContent = (state.meal && state.meal.menu) || '급식 정보 없음';
+
+      // 미션
+      const mList = state.missions || [];
+      document.getElementById('mission-list').innerHTML = mList.map(m => `
+        <div class="item-card">
+          <div>
+            <span class="tag daily">미션</span>
+            <h3 style="margin-top:6px;">${m['제목']}</h3>
+          </div>
+          <div style="font-weight:700; color:var(--primary-dark);">보상: ${Number(m['보상알']).toLocaleString()}알</div>
+        </div>
+      `).join('') || '<p style="color:var(--muted)">등록된 미션이 없습니다.</p>';
+    }
+
+    async function addTodo() {
+      const text = prompt('할 일을 입력하세요:');
+      if (!text) return;
+      const todos = JSON.parse(state.settings['오늘의할일'] || '[]');
+      todos.push({ text, highlight: false });
+      await api({ action: 'saveBoard', key: '오늘의할일', value: todos });
+      await loadAllData();
+    }
+    async function toggleTodoHighlight(i) {
+      const todos = JSON.parse(state.settings['오늘의할일'] || '[]');
+      todos[i].highlight = !todos[i].highlight;
+      await api({ action: 'saveBoard', key: '오늘의할일', value: todos });
+      await loadAllData();
+    }
+    async function deleteTodo(i) {
+      const todos = JSON.parse(state.settings['오늘의할일'] || '[]');
+      todos.splice(i, 1);
+      await api({ action: 'saveBoard', key: '오늘의할일', value: todos });
+      await loadAllData();
+    }
+    async function saveNotices() {
+      await api({ action: 'saveBoard', key: '공지_오늘', value: document.getElementById('notice-today-edit').value });
+      await api({ action: 'saveBoard', key: '공지_내일', value: document.getElementById('notice-tomorrow-edit').value });
+      alert('공지가 저장되었습니다.');
+      await loadAllData();
+    }
+
+    // ---------- 2. 학급 경제 렌더링 ----------
+    function renderEconomy() {
+      const bal = (state.student && state.student.balance) || 0;
+      document.getElementById('my-balance').textContent = `${bal.toLocaleString()}알`;
+
+      const s = state.settings || {};
+      document.getElementById('chk-seat').checked = s['자동승인_자리1주일'] === 'TRUE';
+      document.getElementById('chk-lunch').checked = s['자동승인_점심자리'] === 'TRUE';
+      document.getElementById('chk-other').checked = s['자동승인_그외쿠폰'] === 'TRUE';
+      document.getElementById('mod-invest').checked = s['모듈_투자'] === 'TRUE';
+      document.getElementById('mod-saving').checked = s['모듈_저축'] === 'TRUE';
+      document.getElementById('mod-tax').checked = s['모듈_세금'] === 'TRUE';
+
+      // 알림 메시지 (본인 처리 완료 건)
+      const myReqs = (state.requests || []).filter(r =>
+        String(r['학생이메일']).toLowerCase() === currentUser.email.toLowerCase() && r['알림메시지']
+      );
+      document.getElementById('noti-area').innerHTML = myReqs.slice(-3).reverse().map(r =>
+        `<div class="noti-banner">🔔 ${r['알림메시지']} (${r['사유']})</div>`
+      ).join('');
+
+      // 교사 목록 (최고 관리자용)
+      if (state.isSuperAdmin) {
+        const tList = JSON.parse(s['허용교사목록'] || '[]');
+        document.getElementById('teacher-list').innerHTML = tList.map(email => `
+          <span style="display:inline-flex; align-items:center; gap:6px; background:#f1f5f9; padding:4px 10px; border-radius:999px; margin:4px; font-size:0.85rem;">
+            ${email}
+            ${email !== 'sisyphus97@senedu.kr' ? `<button class="btn btn-sm btn-danger" style="padding:2px 6px;" onclick="removeTeacherAccount('${email}')">삭제</button>` : '👑'}
+          </span>
+        `).join('');
+      }
+
+      // 교사용: 알 적립 요청 승인함
+      const pendingReqs = (state.requests || []).filter(r => r['상태'] === '대기');
+      document.getElementById('teacher-requests').innerHTML = pendingReqs.map(r => `
+        <div class="todo-item">
+          <div>
+            <b>${r['학생이름']}</b> (${r['사유']}) — 요청: <b>${r['요청금액']}알</b>
+          </div>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <input type="number" id="appr-${r['요청ID']}" value="${r['요청금액']}" style="width:80px; padding:4px;">
+            <button class="btn btn-sm btn-success" onclick="handleApproveRequest('${r['요청ID']}', false)">승인</button>
+            <button class="btn btn-sm btn-danger" onclick="handleApproveRequest('${r['요청ID']}', true)">반려</button>
+          </div>
+        </div>
+      `).join('') || '<p style="color:var(--muted)">대기 중인 요청이 없습니다.</p>';
+
+      // 교사용: 쿠폰 사용 승인함
+      const pendingCoupons = (state.coupons || []).filter(c => c['상태'] === '승인대기');
+      document.getElementById('teacher-coupon-requests').innerHTML = pendingCoupons.map(c => `
+        <div class="todo-item">
+          <span><b>${c['학생이름']}</b> — ${c['상품명']} 사용 요청</span>
+          <span style="display:flex; gap:6px;">
+            <button class="btn btn-sm btn-success" onclick="handleApproveCoupon('${c['쿠폰ID']}', false)">승인</button>
+            <button class="btn btn-sm btn-danger" onclick="handleApproveCoupon('${c['쿠폰ID']}', true)">반려</button>
+          </span>
+        </div>
+      `).join('') || '<p style="color:var(--muted)">대기 중인 쿠폰 요청이 없습니다.</p>';
+
+      // 내 쿠폰함
+      const myCoupons = (state.coupons || []).filter(c =>
+        String(c['학생이메일']).toLowerCase() === currentUser.email.toLowerCase()
+      );
+      document.getElementById('my-coupons').innerHTML = myCoupons.map(c => {
+        const isUsed = c['상태'] === '사용완료';
+        const isPending = c['상태'] === '승인대기';
+        return `
+          <div class="coupon-card ${isUsed ? 'used' : (isPending ? 'pending' : '')}">
+            <div>
+              <span class="tag">${c['상태']}</span>
+              <h3 style="margin-top:6px;">${c['상품명']}</h3>
+              <div style="font-size:0.8rem; color:var(--muted);">구매일: ${c['구매일']}</div>
+            </div>
+            ${isUsed
+              ? `<button class="btn btn-sm" disabled>사용 완료</button>`
+              : isPending
+                ? `<button class="btn btn-sm" disabled>승인 대기 중</button>`
+                : `<button class="btn btn-sm" onclick="handleUseCoupon('${c['쿠폰ID']}', '${c['상품명']}')">사용하기</button>`
+            }
+          </div>
+        `;
+      }).join('') || '<p style="color:var(--muted)">보유 중인 쿠폰이 없습니다. 상점에서 구매해 보세요!</p>';
+
+      // 내 거래내역
+      const myTx = (state.transactions || []).filter(t =>
+        String(t['학생이메일']).toLowerCase() === currentUser.email.toLowerCase()
+      ).reverse();
+      document.getElementById('tx-list').innerHTML = myTx.map(t => `
+        <tr>
+          <td>${t['날짜']}</td>
+          <td>${t['구분']}</td>
+          <td style="font-weight:700; color:${Number(t['금액'])>=0?'var(--primary-dark)':'var(--danger)'}">${Number(t['금액'])>0?'+':''}${Number(t['금액']).toLocaleString()}알</td>
+          <td>${t['사유']}</td>
+          <td>${Number(t['잔액']).toLocaleString()}알</td>
+        </tr>
+      `).join('');
+    }
+
+    async function saveTeacherSettings() {
+      await api({
+        action: 'saveSettings',
+        settings: {
+          '자동승인_자리1주일': document.getElementById('chk-seat').checked ? 'TRUE' : 'FALSE',
+          '자동승인_점심자리': document.getElementById('chk-lunch').checked ? 'TRUE' : 'FALSE',
+          '자동승인_그외쿠폰': document.getElementById('chk-other').checked ? 'TRUE' : 'FALSE',
+          '모듈_투자': document.getElementById('mod-invest').checked ? 'TRUE' : 'FALSE',
+          '모듈_저축': document.getElementById('mod-saving').checked ? 'TRUE' : 'FALSE',
+          '모듈_세금': document.getElementById('mod-tax').checked ? 'TRUE' : 'FALSE'
+        }
+      });
+      alert('설정이 저장되었습니다.');
+      await loadAllData();
+    }
+
+    async function addTeacherAccount() {
+      const email = document.getElementById('new-teacher-email').value.trim();
+      const res = await api({ action: 'addTeacher', targetEmail: email });
+      if (!res.ok) alert(res.error);
+      else { document.getElementById('new-teacher-email').value = ''; await loadAllData(); }
+    }
+    async function removeTeacherAccount(email) {
+      if (!confirm(`${email} 교사 권한을 해제할까요?`)) return;
+      const res = await api({ action: 'removeTeacher', targetEmail: email });
+      if (!res.ok) alert(res.error);
+      else await loadAllData();
+    }
+
+    function openRequestModal() { document.getElementById('modal-request').classList.add('open'); }
+    function openMissionModal() { document.getElementById('modal-mission').classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    async function submitRequestAl() {
+      const amount = Number(document.getElementById('req-amount').value);
+      const reason = document.getElementById('req-reason').value.trim();
+      if (!amount || !reason) { alert('금액과 사유를 모두 입력해 주세요.'); return; }
+      await api({ action: 'requestAl', amount, reason });
+      closeModal('modal-request');
+      alert('선생님께 알 적립 요청을 보냈습니다!');
+      await loadAllData();
+    }
+
+    async function handleApproveRequest(id, reject) {
+      const approvedAmount = Number(document.getElementById('appr-' + id).value);
+      await api({ action: 'approveRequest', requestId: id, approvedAmount, reject });
+      await loadAllData();
+    }
+
+    async function handleUseCoupon(id, name) {
+      if (!confirm(`[${name}] 쿠폰을 사용 요청하시겠습니까?\n\n※ 사용 후에는 환불(취소)이 되지 않습니다.`)) return;
+      const res = await api({ action: 'useCoupon', couponId: id });
+      if (res.ok) alert(res.status === '사용완료' ? '쿠폰이 자동 승인되어 사용 완료되었습니다!' : '선생님께 쿠폰 사용 요청을 보냈습니다.');
+      else alert(res.error);
+      await loadAllData();
+    }
+
+    async function handleApproveCoupon(id, reject) {
+      await api({ action: 'approveCoupon', couponId: id, reject });
+      await loadAllData();
+    }
+
+    function openCouponDetailModal() {
+      const coupons = (state.shopItems || []).filter(i => i['카테고리'] === '쿠폰');
+      document.getElementById('coupon-detail-list').innerHTML = coupons.map(c => `
+        <div class="todo-item">
+          <span>${c['상품명']} <small style="color:var(--muted)">(${c['쿠폰분류']})</small></span>
+          <input type="checkbox" ${c['개별자동승인']==='TRUE'?'checked':''} />
+        </div>
+      `).join('');
+      document.getElementById('modal-coupon-detail').classList.add('open');
+    }
+
+    async function submitAddMission() {
+      const title = document.getElementById('mission-title').value.trim();
+      const reward = Number(document.getElementById('mission-reward').value);
+      if (!title || !reward) return;
+      await api({ action: 'addMission', title, reward });
+      closeModal('modal-mission');
+      await loadAllData();
+    }
+
+    // ---------- 3. 알바 탭 ----------
+    function renderAlba() {
+      document.getElementById('alba-period').textContent = (state.settings && state.settings['알바_기간']) || '12/7 ~ 12/24';
+      const list = state.albaList || [];
+      const tagClass = { '매일': 'daily', '주2회': 'biweekly', '주1회': 'weekly', '일괄지급': 'batch' };
+
+      document.getElementById('alba-list').innerHTML = list.map(a => `
+        <div class="item-card">
+          <div>
+            <span class="tag ${tagClass[a['지급방식']] || ''}">${a['지급방식']}</span>
+            <h3 style="margin-top:6px;">${a['알바명']} <small style="color:var(--muted)">(${a['인원']}명)</small></h3>
+            <p style="font-size:0.85rem; color:var(--muted); margin:6px 0;">${a['할일']}</p>
+            <div style="font-size:0.88rem; font-weight:700;">
+              회당 ${Number(a['회당금액']).toLocaleString()}알 · 최대 ${Number(a['최대금액']).toLocaleString()}알
+            </div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            ${a['지급방식'] !== '일괄지급'
+              ? `<button class="btn btn-sm" style="flex:1;" onclick="handleCheckAlba('${a['ID']}')">오늘 완료!</button>`
+              : `<button class="btn btn-sm" style="flex:1;" disabled>종료일 일괄지급</button>`
+            }
+            ${state.isTeacher ? `<button class="btn btn-sm btn-outline" onclick='openAlbaModal(${JSON.stringify(a)})'>수정</button>` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function handleCheckAlba(id) {
+      const res = await api({ action: 'checkAlba', albaId: id });
+      if (res.ok) alert(`알바 완료! +${res.pay.toLocaleString()}알이 적립되었습니다.`);
+      else alert(res.error);
+      await loadAllData();
+    }
+
+    function openAlbaModal(a) {
+      document.getElementById('alba-id').value = a ? a.ID : '';
+      document.getElementById('alba-name').value = a ? a['알바명'] : '';
+      document.getElementById('alba-type').value = a ? a['지급방식'] : '매일';
+      document.getElementById('alba-pay').value = a ? a['회당금액'] : 350;
+      document.getElementById('alba-max').value = a ? a['최대금액'] : 5000;
+      document.getElementById('alba-count').value = a ? a['인원'] : 1;
+      document.getElementById('alba-desc').value = a ? a['할일'] : '';
+      document.getElementById('modal-alba').classList.add('open');
+    }
+
+    async function submitSaveAlba() {
+      const alba = {
+        ID: document.getElementById('alba-id').value,
+        알바명: document.getElementById('alba-name').value.trim(),
+        지급방식: document.getElementById('alba-type').value,
+        회당금액: Number(document.getElementById('alba-pay').value),
+        최대금액: Number(document.getElementById('alba-max').value),
+        인원: Number(document.getElementById('alba-count').value),
+        할일: document.getElementById('alba-desc').value.trim()
+      };
+      await api({ action: 'saveAlba', alba });
+      closeModal('modal-alba');
+      await loadAllData();
+    }
+
+    // ---------- 4. 상점 탭 ----------
+    function renderShop() {
+      const items = state.shopItems || [];
+      const renderGroup = (list) => list.map(i => `
+        <div class="item-card">
+          <div>
+            <h3>${i['상품명']}</h3>
+            <p style="font-size:0.85rem; color:var(--muted); margin:6px 0;">${i['설명'] || ''}</p>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong style="color:var(--primary-dark);">${Number(i['가격']).toLocaleString()}알</strong>
+            <button class="btn btn-sm" onclick="handleBuyItem('${i['ID']}', '${i['상품명']}', ${i['가격']})">구매</button>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('shop-snacks').innerHTML = renderGroup(items.filter(x => x['카테고리'] === '간식'));
+      document.getElementById('shop-coupons').innerHTML = renderGroup(items.filter(x => x['카테고리'] === '쿠폰'));
+    }
+
+    async function handleBuyItem(id, name, price) {
+      if (!confirm(`[${name}]을(를) ${Number(price).toLocaleString()}알에 구매하시겠습니까?`)) return;
+      const res = await api({ action: 'buyItem', itemId: id });
+      if (res.ok) alert('구매 완료! 쿠폰은 [학급 경제 → 내 쿠폰함]에서 확인할 수 있습니다.');
+      else alert(res.error);
+      await loadAllData();
     }
   </script>
 </body>
